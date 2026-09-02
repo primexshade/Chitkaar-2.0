@@ -1,26 +1,11 @@
-const programs = [
-  {
-    number: "01",
-    title: "Women’s Empowerment",
-    description:
-      "Creating opportunities that help women build confidence, independence, and the ability to shape their own future.",
-    tone: "yellow",
-  },
-  {
-    number: "02",
-    title: "Youth & Community",
-    description:
-      "Bringing young people and communities together to learn, collaborate, and turn ideas into meaningful action.",
-    tone: "teal",
-  },
-  {
-    number: "03",
-    title: "Social Impact",
-    description:
-      "Supporting initiatives that address real community needs and create lasting, positive change.",
-    tone: "magenta",
-  },
-];
+type Program = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+};
+
+type ProgramTone = "yellow" | "teal" | "magenta";
 
 const toneClasses = {
   yellow: {
@@ -37,7 +22,7 @@ const toneClasses = {
   },
 } as const;
 
-export function Programs() {
+export function Programs({ programs }: { programs: Program[] }) {
   return (
     <section
       id="programs"
@@ -65,50 +50,71 @@ export function Programs() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-3">
-          {programs.map((program) => {
-            const tone = toneClasses[program.tone as keyof typeof toneClasses];
+        {programs.length > 0 ? (
+          <div className="mt-14 grid gap-6 lg:grid-cols-3">
+            {programs.map((program, index) => {
+              const tone =
+                toneClasses[
+                  (["yellow", "teal", "magenta"][
+                    index % 3
+                  ] ?? "yellow") as ProgramTone
+                ];
 
-            return (
-              <article
-                key={program.number}
-                className="group relative overflow-hidden rounded-[1.5rem] border border-border bg-surface p-7 shadow-soft transition-transform duration-200 hover:-translate-y-1 sm:p-8"
-              >
-                <div
-                  className={`absolute inset-x-0 top-0 h-1 ${tone.accent}`}
-                  aria-hidden="true"
-                />
-
-                <div
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${tone.badge}`}
+              return (
+                <article
+                  key={program.id}
+                  className="group relative overflow-hidden rounded-[1.5rem] border border-border bg-surface p-7 shadow-soft transition-transform duration-200 hover:-translate-y-1 sm:p-8"
                 >
-                  {program.number}
-                </div>
-
-                <h3 className="mt-8 text-2xl font-semibold tracking-tight text-foreground">
-                  {program.title}
-                </h3>
-
-                <p className="mt-4 text-base leading-7 text-foreground-muted">
-                  {program.description}
-                </p>
-
-                <a
-                  href="#get-involved"
-                  className="mt-8 inline-flex items-center text-sm font-semibold text-chitkaar-magenta transition-colors duration-200 hover:text-chitkaar-magenta-dark"
-                >
-                  Get involved
-                  <span
+                  <div
+                    className={`absolute inset-x-0 top-0 h-1 ${tone.accent}`}
                     aria-hidden="true"
-                    className="ml-2 transition-transform duration-200 group-hover:translate-x-1"
+                  />
+
+                  <div
+                    className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${tone.badge}`}
                   >
-                    →
-                  </span>
-                </a>
-              </article>
-            );
-          })}
-        </div>
+                    {String(index + 1).padStart(2, "0")}
+                  </div>
+
+                  <h3 className="mt-8 text-2xl font-semibold tracking-tight text-foreground">
+                    {program.title}
+                  </h3>
+
+                  {program.description ? (
+                    <p className="mt-4 text-base leading-7 text-foreground-muted">
+                      {program.description}
+                    </p>
+                  ) : null}
+
+                  <a
+                    href="#get-involved"
+                    className="mt-8 inline-flex items-center text-sm font-semibold text-chitkaar-magenta transition-colors duration-200 hover:text-chitkaar-magenta-dark"
+                  >
+                    Get involved
+
+                    <span
+                      aria-hidden="true"
+                      className="ml-2 transition-transform duration-200 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-14 rounded-[1.5rem] border border-border bg-surface p-8 text-center shadow-soft">
+            <h3 className="text-xl font-semibold text-foreground">
+              Our programs are coming soon.
+            </h3>
+
+            <p className="mt-2 text-sm leading-6 text-foreground-muted">
+              We&apos;re preparing programs that create meaningful opportunities
+              for people and communities.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );

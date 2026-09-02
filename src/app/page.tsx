@@ -8,8 +8,17 @@ import { GetInvolved } from "@/components/sections/get-involved";
 import { Events } from "@/components/sections/events";
 import { Stories } from "@/components/sections/stories";
 import { Contact } from "@/components/sections/contact";
+import { createClient } from "@/lib/supabase/server";
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createClient();
+
+  const { data: programs } = await supabase
+    .from("programs")
+    .select("id, title, slug, description")
+    .eq("status", "published")
+    .order("published_at", { ascending: false });
+
   return (
     <>
       <SiteHeader />
@@ -17,7 +26,7 @@ export default function Home() {
       <main>
         <Hero />
         <About />
-        <Programs />
+        <Programs programs={programs ?? []} />
         <Impact />
         <GetInvolved />
         <Events />
