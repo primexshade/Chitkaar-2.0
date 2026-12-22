@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 import { AdminHeader } from "@/components/admin/admin-header";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
@@ -57,6 +58,11 @@ export default async function ProtectedAdminLayout({
 
       <div className="min-h-screen md:pl-64">
         <AdminHeader adminUser={adminUser} />
+        <nav aria-label="Mobile admin navigation" className="flex gap-5 overflow-x-auto border-b border-border bg-surface px-6 py-3 text-sm font-semibold md:hidden">
+          <Link href="/admin">Dashboard</Link>
+          <Link href="/admin/events">Events</Link>
+          <Link href="/admin/programs">Programs</Link>
+        </nav>
         <main className="p-6">{children}</main>
       </div>
     </div>

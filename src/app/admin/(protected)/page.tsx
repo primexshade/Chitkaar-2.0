@@ -1,242 +1,48 @@
-import { ArrowUpRight, CalendarDays, HeartHandshake, Users } from "lucide-react";
-
+import Link from "next/link";
+import { ArrowRight, CalendarDays, FolderKanban, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+
+function upcomingEvents<T extends { start_at: string }>(events: T[]) {
+  const now = Date.now();
+  return events.filter((event) => new Date(event.start_at).getTime() >= now).slice(0, 5);
+}
 
 export default async function AdminPage() {
   const supabase = await createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: adminUser } = user
-    ? await supabase
-        .from("admin_users")
-        .select(
-          `
-            name,
-            email,
-            roles (
-              code,
-              name
-            )
-          `,
-        )
-        .eq("id", user.id)
-        .single()
-    : { data: null };
-
-  const firstName = adminUser?.name?.split(" ")[0] ?? "Admin";
+  const [eventsResult, programsResult] = await Promise.all([
+    supabase.from("events").select("id,title,start_at,publication_status").order("start_at", { ascending: true }),
+    supabase.from("programs").select("id,title,status,updated_at").order("updated_at", { ascending: false }),
+  ]);
+  const events = eventsResult.data ?? [];
+  const programs = programsResult.data ?? [];
+  const upcoming = upcomingEvents(events);
 
   return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-surface shadow-soft">
-        {/* Decorative brand shapes */}
-        <div
-          aria-hidden="true"
-          className="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-chitkaar-yellow-soft blur-3xl"
-        />
-
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 -left-20 h-64 w-64 rounded-full bg-chitkaar-teal-soft blur-3xl"
-        />
-
-        <div
-          aria-hidden="true"
-          className="absolute right-1/3 top-1/2 h-32 w-32 rounded-full bg-chitkaar-magenta-soft blur-3xl"
-        />
-
-        <div className="relative px-6 py-8 sm:px-8 sm:py-10">
-          <div className="max-w-3xl chitkaar-dashboard-enter">
-            <div className="mb-4 inline-flex items-center rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-chitkaar-teal">
-              Chitkaar Administration
-            </div>
-
-            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-              Hi, {firstName} 👋
-            </h1>
-
-            <p className="mt-3 max-w-2xl text-base leading-7 text-foreground-muted sm:text-lg">
-              Welcome back to the Chitkaar administration dashboard. Here&apos;s
-              an overview of what&apos;s happening across the organization.
-            </p>
-          </div>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div><p className="text-sm font-semibold text-chitkaar-teal-dark dark:text-chitkaar-teal">Chitkaar administration</p><h1 className="mt-2 text-3xl font-bold text-foreground">Dashboard</h1><p className="mt-2 text-sm text-foreground-muted">Your events and programs at a glance.</p></div>
+        <Link href="/admin/events/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-chitkaar-magenta px-4 text-sm font-semibold text-white hover:bg-chitkaar-magenta-dark"><Plus className="h-4 w-4" /> New event</Link>
+      </div>
+      <section aria-label="Overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Metric label="Events" value={eventsResult.error ? null : events.length} icon={CalendarDays} />
+        <Metric label="Published events" value={eventsResult.error ? null : events.filter((event) => event.publication_status === "published").length} icon={CalendarDays} />
+        <Metric label="Programs" value={programsResult.error ? null : programs.length} icon={FolderKanban} />
+        <Metric label="Published programs" value={programsResult.error ? null : programs.filter((program) => program.status === "published").length} icon={FolderKanban} />
       </section>
-
-      {/* Stats */}
-      <section
-        aria-label="Dashboard overview"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <DashboardCard
-          title="Programs"
-          value="—"
-          description="Manage Chitkaar programs"
-          icon={HeartHandshake}
-          accent="teal"
-          delay="delay-100"
-        />
-
-        <DashboardCard
-          title="Events"
-          value="—"
-          description="Upcoming and past events"
-          icon={CalendarDays}
-          accent="yellow"
-          delay="delay-200"
-        />
-
-        <DashboardCard
-          title="People"
-          value="—"
-          description="Members and volunteers"
-          icon={Users}
-          accent="magenta"
-          delay="delay-300"
-        />
-
-        <DashboardCard
-          title="Impact"
-          value="—"
-          description="Track organizational impact"
-          icon={ArrowUpRight}
-          accent="teal"
-          delay="delay-[400ms]"
-        />
-      </section>
-
-      {/* Main dashboard grid */}
-      <section className="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="chitkaar-dashboard-card rounded-3xl border border-border bg-surface p-6 shadow-soft sm:p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.14em] text-chitkaar-teal">
-                Overview
-              </p>
-
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-                Chitkaar at a glance
-              </h2>
-
-              <p className="mt-2 max-w-xl text-sm leading-6 text-foreground-muted">
-                Your dashboard will surface live information from the Chitkaar
-                platform as each administration module is connected.
-              </p>
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-chitkaar-teal-soft text-chitkaar-teal sm:flex"
-            >
-              <ArrowUpRight className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
-            <MiniMetric label="Content" value="Ready" />
-            <MiniMetric label="Community" value="Growing" />
-            <MiniMetric label="Impact" value="Building" />
-          </div>
-        </div>
-
-        <div className="chitkaar-dashboard-card rounded-3xl border border-border bg-surface p-6 shadow-soft sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-chitkaar-magenta">
-            Quick access
-          </p>
-
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">
-            Keep building.
-          </h2>
-
-          <p className="mt-3 text-sm leading-6 text-foreground-muted">
-            Use the administration sidebar to manage Chitkaar&apos;s content,
-            people, events, finances, and settings.
-          </p>
-
-          <div className="mt-6 h-2 overflow-hidden rounded-full bg-surface-muted">
-            <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-chitkaar-yellow via-chitkaar-teal to-chitkaar-magenta" />
-          </div>
-
-          <p className="mt-3 text-xs text-foreground-muted">
-            Administration workspace
-          </p>
-        </div>
-      </section>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <section aria-labelledby="upcoming-heading">
+          <div className="flex items-center justify-between border-b border-border pb-4"><h2 id="upcoming-heading" className="text-lg font-semibold">Upcoming events</h2><Link href="/admin/events" className="inline-flex items-center gap-1 text-sm font-semibold text-chitkaar-magenta">View all <ArrowRight className="h-4 w-4" /></Link></div>
+          {eventsResult.error ? <p role="alert" className="py-6 text-sm text-error">Unable to load events.</p> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map((event) => <li key={event.id}><Link href={`/admin/events/${event.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-chitkaar-magenta"><div className="min-w-0"><p className="font-semibold">{event.title}</p><p className="mt-1 text-sm text-foreground-muted">{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.start_at))}</p></div><span className="shrink-0 rounded-md bg-surface-muted px-2 py-1 text-xs capitalize text-foreground-muted">{event.publication_status}</span></Link></li>)}</ul> : <p className="py-6 text-sm text-foreground-muted">No upcoming events.</p>}
+        </section>
+        <section aria-labelledby="programs-heading">
+          <div className="flex items-center justify-between border-b border-border pb-4"><h2 id="programs-heading" className="text-lg font-semibold">Recent programs</h2><Link href="/admin/programs" className="inline-flex items-center gap-1 text-sm font-semibold text-chitkaar-magenta">View all <ArrowRight className="h-4 w-4" /></Link></div>
+          {programsResult.error ? <p role="alert" className="py-6 text-sm text-error">Unable to load programs.</p> : programs.length ? <ul className="divide-y divide-border">{programs.slice(0, 5).map((program) => <li key={program.id}><Link href={`/admin/programs/${program.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-chitkaar-magenta"><span className="font-semibold">{program.title}</span><span className="shrink-0 rounded-md bg-surface-muted px-2 py-1 text-xs capitalize text-foreground-muted">{program.status}</span></Link></li>)}</ul> : <div className="py-6"><p className="text-sm text-foreground-muted">No programs yet.</p><Link href="/admin/programs/new" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-chitkaar-magenta"><Plus className="h-4 w-4" /> Create a program</Link></div>}
+        </section>
+      </div>
     </div>
   );
 }
 
-type DashboardCardProps = {
-  title: string;
-  value: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accent: "yellow" | "teal" | "magenta";
-  delay: string;
-};
-
-function DashboardCard({
-  title,
-  value,
-  description,
-  icon: Icon,
-  accent,
-  delay,
-}: DashboardCardProps) {
-  const accentClasses = {
-    yellow: "bg-chitkaar-yellow-soft text-chitkaar-yellow",
-    teal: "bg-chitkaar-teal-soft text-chitkaar-teal",
-    magenta: "bg-chitkaar-magenta-soft text-chitkaar-magenta",
-  };
-
-  return (
-    <article
-      className={`chitkaar-dashboard-card chitkaar-dashboard-enter ${delay} rounded-3xl border border-border bg-surface p-5 shadow-soft`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${accentClasses[accent]}`}
-        >
-          <Icon className="h-5 w-5" />
-        </div>
-
-        <span className="text-xs font-medium text-foreground-muted">
-          Dashboard
-        </span>
-      </div>
-
-      <div className="mt-6">
-        <p className="text-sm font-medium text-foreground-muted">{title}</p>
-
-        <p className="mt-1 text-3xl font-bold tracking-tight text-foreground">
-          {value}
-        </p>
-
-        <p className="mt-2 text-xs leading-5 text-foreground-muted">
-          {description}
-        </p>
-      </div>
-    </article>
-  );
-}
-
-function MiniMetric({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-border bg-surface-muted p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
-        {label}
-      </p>
-
-      <p className="mt-2 text-lg font-semibold text-foreground">{value}</p>
-    </div>
-  );
+function Metric({ label, value, icon: Icon }: { label: string; value: number | null; icon: typeof CalendarDays }) {
+  return <div className="rounded-lg border border-border bg-surface p-5"><div className="flex items-center justify-between gap-3"><p className="text-sm text-foreground-muted">{label}</p><Icon className="h-5 w-5 text-chitkaar-teal-dark dark:text-chitkaar-teal" aria-hidden="true" /></div><p className="mt-4 text-3xl font-semibold">{value ?? "Unavailable"}</p></div>;
 }
