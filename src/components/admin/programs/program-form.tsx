@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ProjectPhotos } from "./project-photos";
 
 type ProgramFormProps = {
   mode: "create" | "edit";
@@ -192,6 +193,7 @@ export function ProgramForm({ mode, program }: ProgramFormProps) {
           </button>
         </div>
       </form>
+      {mode === "edit" && program ? <ProjectPhotos programId={program.id} /> : <p className="text-sm text-foreground-muted">Save the project first, then add its photos from the edit page.</p>}
     </div>
   );
 }

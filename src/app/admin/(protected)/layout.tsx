@@ -62,6 +62,9 @@ export default async function ProtectedAdminLayout({
           <Link href="/admin">Dashboard</Link>
           <Link href="/admin/events">Events</Link>
           <Link href="/admin/programs">Programs</Link>
+          <Link href="/admin/stories">Blogs</Link>
+          <Link href="/admin/media">Media</Link>
+          <Link href="/admin/contacts">Messages</Link>
         </nav>
         <main className="p-6">{children}</main>
       </div>

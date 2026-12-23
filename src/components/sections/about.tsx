@@ -3,9 +3,9 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="border-t border-border bg-surface py-24 sm:py-28 lg:py-32"
+      className="border-t border-border bg-surface py-16 sm:py-28 lg:py-32"
     >
-      <div className="chitkaar-container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-20">
+      <div className="chitkaar-container grid gap-7 sm:gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:gap-20">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-chitkaar-teal">
             About Chitkaar

@@ -7,13 +7,14 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { MobileNav } from "./mobile-nav";
 
 const navigation = [
-  { label: "About", href: "#about" },
-  { label: "Programs", href: "#programs" },
-  { label: "Impact", href: "#impact" },
-  { label: "Get Involved", href: "#get-involved" },
-  { label: "Events", href: "#events" },
-  { label: "Shop", href: "#shop" },
-  { label: "Contact", href: "#contact" },
+  { label: "About", href: "/about" },
+  { label: "Projects", href: "/projects" },
+  { label: "Events", href: "/events" },
+  { label: "Blogs", href: "/blogs" },
+  { label: "Join Us", href: "/join-us" },
+  { label: "Donate", href: "/donate" },
+  { label: "Features/Media", href: "/media" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export function SiteHeader() {
@@ -37,35 +38,21 @@ export function SiteHeader() {
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-6 lg:flex"
+          className="hidden items-center gap-4 xl:flex"
         >
           {navigation.map((item) => (
             <Link
-              key={item.href}
+              key={item.label}
               href={item.href}
-              className="text-sm font-medium text-foreground transition-colors duration-200 hover:text-chitkaar-magenta"
+              className="whitespace-nowrap text-sm font-medium text-foreground transition-colors duration-200 hover:text-chitkaar-magenta"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           <ThemeToggle />
-
-          <Link
-            href="#get-involved"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-strong px-5 py-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-surface-muted"
-          >
-            Join Us
-          </Link>
-
-          <Link
-            href="#donate"
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-chitkaar-magenta px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-chitkaar-magenta-dark"
-          >
-            Donate
-          </Link>
         </div>
 
         <MobileNav navigation={navigation} />

@@ -7,5 +7,5 @@ export default async function LegacyEventRegistrationPage({
 }) {
   const { slug } = await params;
 
-  redirect(`/events/${slug}/register`);
+  redirect(`/events/${encodeURIComponent(slug)}/register`);
 }

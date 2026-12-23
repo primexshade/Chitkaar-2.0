@@ -8,7 +8,8 @@ type EventPayload = {
   description?: string;
   content?: string;
   location?: string;
-  start_at?: string;
+  start_at?: string | null;
+  time_known?: boolean;
   end_at?: string | null;
   registration_status?: "open" | "closed";
   publication_status?:
@@ -129,15 +130,10 @@ function validateCapacity(capacity: number | null) {
 }
 
 function validateDates(
-  startAt?: string,
+  startAt?: string | null,
   endAt?: string | null,
 ) {
-  if (!startAt) {
-    return {
-      error:
-        "Title, slug, and start date/time are required.",
-    };
-  }
+  if (!startAt) return endAt ? { error: "An end time requires a start date." } : { startDate: null, endDate: null };
 
   const startDate = new Date(startAt);
 
@@ -233,6 +229,7 @@ export async function POST(request: Request) {
   const content = body.content ?? "";
   const location = body.location?.trim() || null;
   const startAt = body.start_at;
+  const timeKnown = body.time_known ?? true;
   const endAt = body.end_at || null;
   const registrationStatus =
     body.registration_status ?? "closed";
@@ -241,7 +238,7 @@ export async function POST(request: Request) {
   const capacity = body.capacity ?? null;
   const flyerPath = body.flyer_path ?? null;
 
-  if (!title || !slug || !startAt) {
+  if (!title || !slug || (timeKnown && !startAt) || typeof timeKnown !== "boolean") {
     return NextResponse.json(
       {
         error:
@@ -257,6 +254,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  if (!timeKnown && endAt) return NextResponse.json({ error: "An end time requires a known start time." }, { status: 400 });
 
   if (
     !PUBLICATION_STATUSES.includes(
@@ -295,7 +293,8 @@ export async function POST(request: Request) {
       description,
       content,
       location,
-      start_at: dates.startDate.toISOString(),
+      start_at: dates.startDate?.toISOString() ?? null,
+      time_known: timeKnown,
       end_at: dates.endDate?.toISOString() ?? null,
       registration_status: registrationStatus,
       publication_status: publicationStatus,

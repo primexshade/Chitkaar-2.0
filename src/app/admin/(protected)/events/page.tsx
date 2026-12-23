@@ -24,7 +24,9 @@ const publicationStyles: Record<string, string> = {
     "bg-surface-muted text-foreground-muted",
 };
 
-function formatDate(value: string) {
+function formatDate(value: string | null, timeKnown: boolean) {
+  if (!value) return "Date not specified";
+  if (!timeKnown) return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value));
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -43,6 +45,7 @@ export default async function EventsAdminPage() {
         slug,
         location,
         start_at,
+        time_known,
         end_at,
         registration_status,
         publication_status,
@@ -153,7 +156,7 @@ export default async function EventsAdminPage() {
                     </td>
 
                     <td className="px-6 py-5 text-sm text-foreground-muted">
-                      {formatDate(event.start_at)}
+                      {formatDate(event.start_at, event.time_known)}
                     </td>
 
                     <td className="px-6 py-5">

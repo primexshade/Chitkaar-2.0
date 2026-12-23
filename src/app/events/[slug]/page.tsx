@@ -5,7 +5,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, QrCode } from "lucide-react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import { RegistrationQr } from "@/components/events/registration-qr";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { formatEventSchedule } from "@/lib/events/date";
 
 type EventRecord = {
   id: string;
@@ -14,7 +17,8 @@ type EventRecord = {
   description: string | null;
   content: string;
   location: string | null;
-  start_at: string;
+  start_at: string | null;
+  time_known: boolean;
   end_at: string | null;
   registration_status: "open" | "closed";
   capacity: number | null;
@@ -27,7 +31,7 @@ async function getEvent(slug: string): Promise<EventRecord | null> {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,title,slug,description,content,location,start_at,end_at,registration_status,capacity,flyer_path",
+      "id,title,slug,description,content,location,start_at,end_at,time_known,registration_status,capacity,flyer_path",
     )
     .eq("slug", slug)
     .eq("publication_status", "published")
@@ -35,26 +39,10 @@ async function getEvent(slug: string): Promise<EventRecord | null> {
 
   if (error) {
     console.error("[PUBLIC EVENT]", error);
-    return null;
+    throw new Error("Unable to load event.");
   }
 
   return data;
-}
-
-function formatEventDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function formatEventTime(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
 }
 
 function getFlyerUrl(path: string | null) {
@@ -75,7 +63,7 @@ function getFlyerUrl(path: string | null) {
 }
 
 function getRegistrationUrl(slug: string) {
-  return `/events/${slug}/register`;
+  return `/events/${encodeURIComponent(slug)}/register`;
 }
 
 export async function generateMetadata({
@@ -116,23 +104,25 @@ export default async function EventPage({
   const flyerUrl = getFlyerUrl(event.flyer_path);
   const registrationUrl = getRegistrationUrl(event.slug);
   const isRegistrationOpen = event.registration_status === "open";
+  const schedule = formatEventSchedule(event.start_at, event.end_at, event.time_known);
 
   return (
     <>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-foreground">Skip to content</a>
       <SiteHeader />
 
-      <main>
+      <main id="main-content">
         <section className="border-b border-border bg-background py-12 sm:py-16 lg:py-20">
           <div className="chitkaar-container">
             <Link
               href="/events"
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
             >
               <ArrowLeft className="h-4 w-4" />
               All Events
             </Link>
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-16">
+            <div className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-16">
               <div className="overflow-hidden rounded-[1.5rem] border border-border bg-surface-muted shadow-soft">
                 {flyerUrl ? (
                   <div className="relative aspect-[16/10]">
@@ -141,13 +131,13 @@ export default async function EventPage({
                       alt={`${event.title} flyer`}
                       fill
                       sizes="(max-width: 1024px) 100vw, 55vw"
-                      className="object-cover"
+                      className="object-contain"
                       unoptimized
                       priority
                     />
                   </div>
                 ) : (
-                  <div className="flex aspect-[16/10] items-center justify-center px-8 text-center">
+                  <div className="flex min-h-36 items-center justify-center px-8 py-8 text-center sm:aspect-[16/10]">
                     <div>
                       <CalendarDays className="mx-auto h-12 w-12 text-foreground-muted" />
                       <p className="mt-4 text-sm font-medium text-foreground-muted">
@@ -163,12 +153,12 @@ export default async function EventPage({
                   Chitkaar Event
                 </p>
 
-                <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                <h1 className="mt-4 break-words text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
                   {event.title}
                 </h1>
 
                 {event.description ? (
-                  <p className="mt-6 text-lg leading-8 text-foreground-muted">
+                  <p className="mt-6 break-words text-lg leading-8 text-foreground-muted">
                     {event.description}
                   </p>
                 ) : null}
@@ -183,12 +173,9 @@ export default async function EventPage({
                       </p>
 
                       <p className="mt-1 text-sm leading-6 text-foreground-muted">
-                        {formatEventDate(event.start_at)}
+                        {schedule.date}
                         <br />
-                        {formatEventTime(event.start_at)}
-                        {event.end_at
-                          ? ` – ${formatEventTime(event.end_at)}`
-                          : ""}
+                        {schedule.time}
                       </p>
                     </div>
                   </div>
@@ -260,7 +247,7 @@ export default async function EventPage({
 
         <section className="bg-surface py-16 sm:py-20 lg:py-24">
           <div className="chitkaar-container">
-            <div className="grid gap-12 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-16">
+            <div className={isRegistrationOpen ? "grid gap-12 lg:grid-cols-[1fr_320px] lg:items-start lg:gap-16" : "max-w-3xl"}>
               <article className="min-w-0">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-chitkaar-teal">
                   About the event
@@ -270,12 +257,12 @@ export default async function EventPage({
                   Event details
                 </h2>
 
-                <div className="mt-8 whitespace-pre-wrap text-base leading-8 text-foreground-muted">
+                <div className="mt-8 whitespace-pre-wrap break-words text-base leading-8 text-foreground-muted">
                   {event.content || event.description || "Event details will be shared by Chitkaar."}
                 </div>
               </article>
 
-              <aside className="rounded-[1.5rem] border border-border bg-background p-6 shadow-soft sm:p-7">
+              {isRegistrationOpen && <aside className="rounded-[1.5rem] border border-border bg-background p-6 shadow-soft sm:p-7">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-chitkaar-yellow-soft">
                     <QrCode className="h-5 w-5 text-foreground" />
@@ -292,15 +279,7 @@ export default async function EventPage({
                   </div>
                 </div>
 
-                <div className="mt-6 flex aspect-square items-center justify-center rounded-xl border border-border bg-white p-5">
-                  <div className="text-center">
-                    <QrCode className="mx-auto h-20 w-20 text-foreground" />
-
-                    <p className="mt-4 text-xs leading-5 text-foreground-muted">
-                      QR code is available from the event registration page.
-                    </p>
-                  </div>
-                </div>
+                <div className="mt-6"><RegistrationQr registrationUrl={registrationUrl} eventTitle={event.title} /></div>
 
                 {isRegistrationOpen ? (
                   <Link
@@ -310,11 +289,12 @@ export default async function EventPage({
                     Open Registration
                   </Link>
                 ) : null}
-              </aside>
+              </aside>}
             </div>
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

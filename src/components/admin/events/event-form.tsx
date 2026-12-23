@@ -35,7 +35,8 @@ type EventFormData = {
   description: string | null;
   content: string;
   location: string | null;
-  start_at: string;
+  start_at: string | null;
+  time_known: boolean;
   end_at: string | null;
   registration_status: RegistrationStatus;
   publication_status: PublicationStatus;
@@ -149,8 +150,9 @@ export function EventForm({ mode, event }: EventFormProps) {
   const [location, setLocation] = useState(event?.location ?? "");
 
   const [startAt, setStartAt] = useState(
-    toDateTimeLocal(event?.start_at),
+    event?.time_known === false && event.start_at ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(event.start_at)) : toDateTimeLocal(event?.start_at),
   );
+  const [timeKnown, setTimeKnown] = useState(event?.time_known ?? true);
 
   const [endAt, setEndAt] = useState(
     toDateTimeLocal(event?.end_at),
@@ -357,8 +359,14 @@ export function EventForm({ mode, event }: EventFormProps) {
       return;
     }
 
-    if (!startAt) {
-      setError("Event start date and time are required.");
+    if (!startAt && timeKnown) {
+      setError("Enter the start date and time, or mark the time as unspecified.");
+      setSaving(false);
+      return;
+    }
+
+    if (endAt && (!startAt || !timeKnown)) {
+      setError("An end time requires a known start date and time.");
       setSaving(false);
       return;
     }
@@ -393,7 +401,8 @@ export function EventForm({ mode, event }: EventFormProps) {
         description: description.trim(),
         content,
         location: location.trim(),
-        start_at: new Date(startAt).toISOString(),
+        start_at: startAt ? (timeKnown ? new Date(startAt).toISOString() : new Date(`${startAt}T00:00:00+05:30`).toISOString()) : null,
+        time_known: timeKnown,
         end_at: endAt
           ? new Date(endAt).toISOString()
           : null,
@@ -423,7 +432,7 @@ export function EventForm({ mode, event }: EventFormProps) {
         );
       }
 
-      const eventId = result.event?.id ?? event?.id;
+      const eventId = result.id ?? result.event?.id ?? event?.id;
 
       if (!eventId) {
         throw new Error(
@@ -700,8 +709,8 @@ export function EventForm({ mode, event }: EventFormProps) {
             <Field label="Start" htmlFor="start-at">
               <input
                 id="start-at"
-                type="datetime-local"
-                required
+                type={timeKnown ? "datetime-local" : "date"}
+                required={timeKnown}
                 value={startAt}
                 onChange={(inputEvent) =>
                   setStartAt(inputEvent.target.value)
@@ -714,6 +723,7 @@ export function EventForm({ mode, event }: EventFormProps) {
               <input
                 id="end-at"
                 type="datetime-local"
+                disabled={!timeKnown}
                 value={endAt}
                 min={startAt || undefined}
                 onChange={(inputEvent) =>
@@ -728,6 +738,7 @@ export function EventForm({ mode, event }: EventFormProps) {
               </p>
             </Field>
           </div>
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={!timeKnown} onChange={(e) => { setTimeKnown(!e.target.checked); setStartAt(""); setEndAt(""); }} /> Time not specified (date optional)</label>
 
           <Field label="Location" htmlFor="location">
             <input

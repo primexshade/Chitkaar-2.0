@@ -8,7 +8,8 @@ type EventPayload = {
   description?: string;
   content?: string;
   location?: string;
-  start_at?: string;
+  start_at?: string | null;
+  time_known?: boolean;
   end_at?: string | null;
   registration_status?: "open" | "closed";
   publication_status?:
@@ -132,15 +133,10 @@ function validateCapacity(capacity: number | null) {
 }
 
 function validateDates(
-  startAt?: string,
+  startAt?: string | null,
   endAt?: string | null,
 ) {
-  if (!startAt) {
-    return {
-      error:
-        "Title, slug, and start date/time are required.",
-    };
-  }
+  if (!startAt) return endAt ? { error: "An end time requires a start date." } : { startDate: null, endDate: null };
 
   const startDate = new Date(startAt);
 
@@ -274,6 +270,17 @@ export async function PATCH(
 
   const body = (await request.json()) as EventPayload;
 
+  if (Object.keys(body).length === 1 && "flyer_path" in body) {
+    if (typeof body.flyer_path !== "string" && body.flyer_path !== null) {
+      return NextResponse.json({ error: "Invalid flyer path." }, { status: 400 });
+    }
+    const flyerError = validateFlyerPath(id, body.flyer_path);
+    if (flyerError) return NextResponse.json({ error: flyerError }, { status: 400 });
+    const { data, error } = await context.supabase.from("events").update({ flyer_path: body.flyer_path, updated_by: context.user.id }).eq("id", id).select("id, slug").single();
+    if (error) return NextResponse.json({ error: error.code === "PGRST116" ? "Event not found." : "Unable to update the event flyer." }, { status: error.code === "PGRST116" ? 404 : 500 });
+    return NextResponse.json({ id: data.id, slug: data.slug });
+  }
+
   const title = body.title?.trim();
   const slug = body.slug?.trim();
   const description =
@@ -282,6 +289,7 @@ export async function PATCH(
   const location =
     body.location?.trim() || null;
   const startAt = body.start_at;
+  const timeKnown = body.time_known ?? true;
   const endAt = body.end_at || null;
   const registrationStatus =
     body.registration_status;
@@ -290,7 +298,7 @@ export async function PATCH(
   const capacity = body.capacity ?? null;
   const flyerPath = body.flyer_path;
 
-  if (!title || !slug || !startAt) {
+  if (!title || !slug || (timeKnown && !startAt) || typeof timeKnown !== "boolean") {
     return NextResponse.json(
       {
         error:
@@ -311,6 +319,7 @@ export async function PATCH(
       { status: 400 },
     );
   }
+  if (!timeKnown && endAt) return NextResponse.json({ error: "An end time requires a known start time." }, { status: 400 });
 
   if (
     publicationStatus &&
@@ -366,7 +375,8 @@ export async function PATCH(
     content,
     location,
     start_at:
-      dates.startDate.toISOString(),
+      dates.startDate?.toISOString() ?? null,
+    time_known: timeKnown,
     end_at:
       dates.endDate?.toISOString() ?? null,
     capacity,
@@ -383,8 +393,9 @@ export async function PATCH(
       publicationStatus;
 
     if (publicationStatus === "published") {
-      updateData.published_at =
-        new Date().toISOString();
+      const { data: existing, error: existingError } = await context.supabase.from("events").select("published_at").eq("id", id).single();
+      if (existingError) return NextResponse.json({ error: "Unable to load event." }, { status: existingError.code === "PGRST116" ? 404 : 500 });
+      updateData.published_at = existing.published_at ?? new Date().toISOString();
     } else {
       updateData.published_at = null;
     }

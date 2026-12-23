@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays, FolderKanban, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatEventSchedule } from "@/lib/events/date";
 
-function upcomingEvents<T extends { start_at: string }>(events: T[]) {
+function upcomingEvents<T extends { start_at: string | null }>(events: T[]) {
   const now = Date.now();
-  return events.filter((event) => new Date(event.start_at).getTime() >= now).slice(0, 5);
+  return events.filter((event) => event.start_at !== null && new Date(event.start_at).getTime() >= now).slice(0, 5);
 }
 
 export default async function AdminPage() {
   const supabase = await createClient();
   const [eventsResult, programsResult] = await Promise.all([
-    supabase.from("events").select("id,title,start_at,publication_status").order("start_at", { ascending: true }),
+    supabase.from("events").select("id,title,start_at,time_known,publication_status").order("start_at", { ascending: true }),
     supabase.from("programs").select("id,title,status,updated_at").order("updated_at", { ascending: false }),
   ]);
   const events = eventsResult.data ?? [];
@@ -32,7 +33,7 @@ export default async function AdminPage() {
       <div className="grid gap-8 lg:grid-cols-2">
         <section aria-labelledby="upcoming-heading">
           <div className="flex items-center justify-between border-b border-border pb-4"><h2 id="upcoming-heading" className="text-lg font-semibold">Upcoming events</h2><Link href="/admin/events" className="inline-flex items-center gap-1 text-sm font-semibold text-chitkaar-magenta">View all <ArrowRight className="h-4 w-4" /></Link></div>
-          {eventsResult.error ? <p role="alert" className="py-6 text-sm text-error">Unable to load events.</p> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map((event) => <li key={event.id}><Link href={`/admin/events/${event.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-chitkaar-magenta"><div className="min-w-0"><p className="font-semibold">{event.title}</p><p className="mt-1 text-sm text-foreground-muted">{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.start_at))}</p></div><span className="shrink-0 rounded-md bg-surface-muted px-2 py-1 text-xs capitalize text-foreground-muted">{event.publication_status}</span></Link></li>)}</ul> : <p className="py-6 text-sm text-foreground-muted">No upcoming events.</p>}
+          {eventsResult.error ? <p role="alert" className="py-6 text-sm text-error">Unable to load events.</p> : upcoming.length ? <ul className="divide-y divide-border">{upcoming.map((event) => <li key={event.id}><Link href={`/admin/events/${event.id}`} className="flex items-center justify-between gap-4 py-4 hover:text-chitkaar-magenta"><div className="min-w-0"><p className="font-semibold">{event.title}</p><p className="mt-1 text-sm text-foreground-muted">{formatEventSchedule(event.start_at, null, event.time_known).date}{event.time_known ? ` · ${formatEventSchedule(event.start_at, null, true).time}` : ""}</p></div><span className="shrink-0 rounded-md bg-surface-muted px-2 py-1 text-xs capitalize text-foreground-muted">{event.publication_status}</span></Link></li>)}</ul> : <p className="py-6 text-sm text-foreground-muted">No upcoming events.</p>}
         </section>
         <section aria-labelledby="programs-heading">
           <div className="flex items-center justify-between border-b border-border pb-4"><h2 id="programs-heading" className="text-lg font-semibold">Recent programs</h2><Link href="/admin/programs" className="inline-flex items-center gap-1 text-sm font-semibold text-chitkaar-magenta">View all <ArrowRight className="h-4 w-4" /></Link></div>

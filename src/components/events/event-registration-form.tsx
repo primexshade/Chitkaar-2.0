@@ -147,7 +147,7 @@ export function EventRegistrationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-6">
       {state.status === "error" ? (
         <div
           className="rounded-xl border border-chitkaar-magenta/30 bg-chitkaar-magenta-soft p-4"

@@ -4,7 +4,7 @@ const involvementOptions = [
     title: "Join Us",
     description:
       "Become part of a community of people who believe in creating meaningful change through action.",
-    href: "#contact",
+    href: "/join-us#enquiry",
     tone: "yellow",
   },
   {
@@ -12,7 +12,7 @@ const involvementOptions = [
     title: "Volunteer",
     description:
       "Bring your time, skills, and energy to support Chitkaar's work and community initiatives.",
-    href: "#contact",
+    href: "/join-us#enquiry",
     tone: "teal",
   },
   {
@@ -20,7 +20,7 @@ const involvementOptions = [
     title: "Support Our Work",
     description:
       "Help Chitkaar continue creating opportunities and supporting communities through your contribution.",
-    href: "#donate",
+    href: "/donate",
     tone: "magenta",
   },
   {
@@ -28,7 +28,7 @@ const involvementOptions = [
     title: "Attend & Participate",
     description:
       "Take part in Chitkaar events and activities, connect with others, and be part of the movement.",
-    href: "#events",
+    href: "/events",
     tone: "yellow",
   },
 ];
@@ -53,7 +53,7 @@ export function GetInvolved() {
     <section
       id="get-involved"
       aria-labelledby="get-involved-heading"
-      className="border-t border-border bg-background py-24 sm:py-28 lg:py-32"
+      className="border-t border-border bg-background py-16 sm:py-28 lg:py-32"
     >
       <div className="chitkaar-container">
         <div className="max-w-3xl">
@@ -74,7 +74,7 @@ export function GetInvolved() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5">
           {involvementOptions.map((option) => {
             const tone =
               toneClasses[option.tone as keyof typeof toneClasses];
@@ -105,7 +105,7 @@ export function GetInvolved() {
 
                 <a
                   href={option.href}
-                  className="mt-7 inline-flex items-center text-sm font-semibold text-chitkaar-magenta transition-colors duration-200 hover:text-chitkaar-magenta-dark"
+                  className="mt-7 inline-flex min-h-11 items-center text-sm font-semibold text-chitkaar-magenta transition-colors duration-200 hover:text-chitkaar-magenta-dark"
                 >
                   Get started
                   <span

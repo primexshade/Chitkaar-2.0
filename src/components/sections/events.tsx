@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/server";
+import { formatEventSchedule } from "@/lib/events/date";
 
 type EventTone = "yellow" | "teal" | "magenta";
 
@@ -62,35 +63,21 @@ type PublishedEvent = {
   slug: string;
   description: string | null;
   location: string | null;
-  start_at: string;
+  start_at: string | null;
+  time_known: boolean;
   end_at: string | null;
   registration_status: "open" | "closed";
   capacity: number | null;
   flyer_path: string | null;
 };
 
-function formatEventDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function formatEventTime(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
-
-async function getPublishedEvents(): Promise<PublishedEvent[]> {
+async function getPublishedEvents(): Promise<PublishedEvent[] | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,title,slug,description,location,start_at,end_at,registration_status,capacity,flyer_path",
+      "id,title,slug,description,location,start_at,end_at,time_known,registration_status,capacity,flyer_path",
     )
     .eq("publication_status", "published")
     .order("start_at", {
@@ -99,7 +86,7 @@ async function getPublishedEvents(): Promise<PublishedEvent[]> {
 
   if (error) {
     console.error("[PUBLIC EVENTS]", error);
-    return [];
+    return null;
   }
 
   if (!data) {
@@ -113,6 +100,7 @@ async function getPublishedEvents(): Promise<PublishedEvent[]> {
     description: event.description,
     location: event.location,
     start_at: event.start_at,
+    time_known: event.time_known,
     end_at: event.end_at,
     registration_status: event.registration_status,
     capacity: event.capacity,
@@ -144,10 +132,10 @@ export async function Events() {
     <section
       id="events"
       aria-labelledby="events-heading"
-      className="border-t border-border bg-surface py-24 sm:py-28 lg:py-32"
+      className="border-t border-border bg-surface py-16 sm:py-28 lg:py-32"
     >
       <div className="chitkaar-container">
-        <div className="grid gap-10 lg:grid-cols-[1fr_0.8fr] lg:items-end lg:gap-20">
+        <div className="grid gap-6 sm:gap-10 lg:grid-cols-[1fr_0.8fr] lg:items-end lg:gap-20">
           <div className="max-w-3xl">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-chitkaar-yellow">
               Events
@@ -168,7 +156,7 @@ export async function Events() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:mt-14 sm:gap-5 lg:grid-cols-3">
           {eventTypes.map((eventType) => {
             const tone = toneClasses[eventType.tone];
 
@@ -201,10 +189,13 @@ export async function Events() {
         </div>
 
         <div className="mt-10">
-          {events.length > 0 ? (
+          {events === null ? (
+            <p role="status" className="text-foreground-muted">Events are temporarily unavailable. Please try again later.</p>
+          ) : events.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2">
               {events.map((event) => {
                 const flyerUrl = getFlyerUrl(event.flyer_path);
+                const schedule = formatEventSchedule(event.start_at, event.end_at, event.time_known);
 
                 return (
                   <article
@@ -228,11 +219,11 @@ export async function Events() {
                       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground-muted">
                         <span className="inline-flex items-center gap-2">
                           <CalendarDays className="h-4 w-4" />
-                          {formatEventDate(event.start_at)}
+                          {schedule.date}
                         </span>
 
                         <span>
-                          {formatEventTime(event.start_at)}
+                          {schedule.time}
                         </span>
                       </div>
 
@@ -255,7 +246,7 @@ export async function Events() {
 
                       <div className="mt-6 flex flex-wrap items-center gap-3">
                         <Link
-                          href={`/events/${event.slug}`}
+                          href={`/events/${encodeURIComponent(event.slug)}`}
                           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-chitkaar-magenta px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-chitkaar-magenta-dark"
                         >
                           View Event
@@ -306,6 +297,7 @@ export async function Events() {
             </div>
           )}
         </div>
+        <Link href="/events" className="mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-chitkaar-magenta hover:text-chitkaar-magenta-dark">View all events <ArrowRight className="h-4 w-4" /></Link>
       </div>
     </section>
   );

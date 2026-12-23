@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 type NavigationItem = {
   label: string;
@@ -14,14 +15,28 @@ type MobileNavProps = {
 
 export function MobileNav({ navigation }: MobileNavProps) {
   const [open, setOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   function closeMenu() {
     setOpen(false);
   }
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
+        ref={menuButtonRef}
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
@@ -57,7 +72,7 @@ export function MobileNav({ navigation }: MobileNavProps) {
       {open && (
         <div
           id="mobile-navigation"
-          className="absolute inset-x-0 top-full border-b border-border bg-background px-5 py-6 shadow-soft"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-border bg-background px-5 py-4 shadow-soft"
         >
           <nav
             aria-label="Mobile navigation"
@@ -65,7 +80,7 @@ export function MobileNav({ navigation }: MobileNavProps) {
           >
             {navigation.map((item) => (
               <Link
-                key={item.href}
+                key={item.label}
                 href={item.href}
                 onClick={closeMenu}
                 className="border-b border-border py-4 text-base font-medium text-foreground transition-colors hover:text-chitkaar-magenta"
@@ -73,24 +88,7 @@ export function MobileNav({ navigation }: MobileNavProps) {
                 {item.label}
               </Link>
             ))}
-
-            <div className="flex gap-3 pt-5">
-              <Link
-                href="#get-involved"
-                onClick={closeMenu}
-                className="flex min-h-11 flex-1 items-center justify-center rounded-full border border-border-strong px-4 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
-              >
-                Join Us
-              </Link>
-
-              <Link
-                href="#donate"
-                onClick={closeMenu}
-                className="flex min-h-11 flex-1 items-center justify-center rounded-full bg-chitkaar-magenta px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-chitkaar-magenta-dark"
-              >
-                Donate
-              </Link>
-            </div>
+            <div className="pt-4"><ThemeToggle /></div>
           </nav>
         </div>
       )}

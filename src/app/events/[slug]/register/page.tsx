@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 
 import { EventRegistrationForm } from "@/components/events/event-registration-form";
 import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { formatEventSchedule } from "@/lib/events/date";
 
 type EventRecord = {
   id: string;
@@ -13,7 +15,8 @@ type EventRecord = {
   slug: string;
   description: string | null;
   location: string | null;
-  start_at: string;
+  start_at: string | null;
+  time_known: boolean;
   end_at: string | null;
   registration_status: "open" | "closed";
 };
@@ -24,7 +27,7 @@ async function getEvent(slug: string): Promise<EventRecord | null> {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,title,slug,description,location,start_at,end_at,registration_status",
+      "id,title,slug,description,location,start_at,end_at,time_known,registration_status",
     )
     .eq("slug", slug)
     .eq("publication_status", "published")
@@ -32,26 +35,10 @@ async function getEvent(slug: string): Promise<EventRecord | null> {
 
   if (error) {
     console.error("[PUBLIC EVENT REGISTRATION PAGE]", error);
-    return null;
+    throw new Error("Unable to load event registration.");
   }
 
   return data;
-}
-
-function formatEventDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function formatEventTime(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
 }
 
 export async function generateMetadata({
@@ -92,17 +79,19 @@ export default async function EventRegistrationPage({
 
   const isRegistrationOpen =
     event.registration_status === "open";
+  const schedule = formatEventSchedule(event.start_at, event.end_at, event.time_known);
 
   return (
     <>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-foreground">Skip to content</a>
       <SiteHeader />
 
-      <main>
+      <main id="main-content">
         <section className="border-b border-border bg-background py-12 sm:py-16 lg:py-20">
           <div className="chitkaar-container">
             <Link
-              href={`/events/${event.slug}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
+              href={`/events/${encodeURIComponent(event.slug)}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to event
@@ -114,7 +103,7 @@ export default async function EventRegistrationPage({
                   Chitkaar Event
                 </p>
 
-                <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+                <h1 className="mt-4 break-words text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
                   Register for {event.title}
                 </h1>
 
@@ -141,12 +130,9 @@ export default async function EventRegistrationPage({
                         </p>
 
                         <p className="mt-1 text-sm leading-6 text-foreground-muted">
-                          {formatEventDate(event.start_at)}
+                          {schedule.date}
                           <br />
-                          {formatEventTime(event.start_at)}
-                          {event.end_at
-                            ? ` – ${formatEventTime(event.end_at)}`
-                            : ""}
+                          {schedule.time}
                         </p>
                       </div>
                     </div>
@@ -226,7 +212,7 @@ export default async function EventRegistrationPage({
                         </p>
 
                         <Link
-                          href={`/events/${event.slug}`}
+                          href={`/events/${encodeURIComponent(event.slug)}`}
                           className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full border border-border-strong px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted"
                         >
                           Return to event
@@ -240,6 +226,7 @@ export default async function EventRegistrationPage({
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

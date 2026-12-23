@@ -1,0 +1,17 @@
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { createClient } from "@/lib/supabase/server";
+import { publicMediaUrl } from "@/lib/admin/media";
+
+export const metadata = { title: "Features & Media | Chitkaar", description: "Explore Chitkaar features and media." };
+
+export default async function MediaPage() {
+  const supabase = await createClient();
+  const { data: media, error } = await supabase.from("gallery_media").select("id,title,caption,media_type,file_reference").eq("status", "published").order("created_at", { ascending: false });
+  return <><a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-foreground">Skip to content</a><SiteHeader /><main id="main-content">
+    <section className="border-b border-border bg-background py-14 sm:py-24"><div className="chitkaar-container grid gap-6 lg:grid-cols-2 lg:gap-20"><div><p className="text-sm font-semibold uppercase tracking-[0.2em] text-chitkaar-magenta">Features &amp; media</p><h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Chitkaar through a wider lens.</h1></div><p className="max-w-xl text-base leading-7 text-foreground-muted sm:text-lg sm:leading-8">Explore media and features shared by Chitkaar, and discover more stories from our community.</p></div></section>
+    <section aria-labelledby="media-heading" className="bg-surface py-14 sm:py-20"><div className="chitkaar-container"><h2 id="media-heading" className="text-3xl font-bold">Featured media</h2>{error ? <p role="status" className="mt-8 text-foreground-muted">Media is temporarily unavailable. Please try again later.</p> : media?.length ? <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{media.map((item) => { const url = publicMediaUrl(item.file_reference); return <article key={item.id} className="flex min-w-0 flex-col rounded-2xl border border-border bg-background p-6"><p className="text-xs font-semibold uppercase tracking-wide text-chitkaar-teal-dark dark:text-chitkaar-teal">{item.media_type}</p><h3 className="mt-3 break-words text-xl font-semibold">{item.title || "Untitled media"}</h3>{item.caption && <p className="mt-3 whitespace-pre-wrap break-words leading-7 text-foreground-muted">{item.caption}</p>}{url ? <a href={url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-chitkaar-magenta">View media <span className="sr-only">: {item.title || "Untitled media"} (opens in a new tab)</span><ArrowUpRight className="h-4 w-4" aria-hidden="true" /></a> : <p className="mt-5 text-sm text-foreground-muted">Media link unavailable.</p>}</article>; })}</div> : <p className="mt-8 border-t border-border pt-6 text-foreground-muted">There are no published media features yet.</p>}<div className="mt-8 flex flex-wrap gap-x-6"><Link href="/blogs" className="inline-flex min-h-11 items-center gap-2 font-semibold text-chitkaar-magenta">Explore blogs <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link><Link href="/contact" className="inline-flex min-h-11 items-center gap-2 font-semibold text-chitkaar-magenta">Contact us <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></div></div></section>
+  </main><SiteFooter /></>;
+}

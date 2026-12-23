@@ -23,6 +23,7 @@ export default async function EditEventPage({
           content,
           location,
           start_at,
+          time_known,
           end_at,
           registration_status,
           publication_status,

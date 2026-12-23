@@ -51,10 +51,10 @@ export function Impact() {
     <section
       id="impact"
       aria-labelledby="impact-heading"
-      className="border-t border-border bg-surface py-24 sm:py-28 lg:py-32"
+      className="border-t border-border bg-surface py-16 sm:py-28 lg:py-32"
     >
       <div className="chitkaar-container">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-20">
+        <div className="grid gap-6 sm:gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-20">
           <div className="max-w-xl">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-chitkaar-magenta">
               Our Impact
@@ -76,7 +76,7 @@ export function Impact() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-5 sm:grid-cols-2">
+        <div className="mt-8 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5">
           {impactAreas.map((area) => {
             const tone = toneClasses[area.tone as keyof typeof toneClasses];
 

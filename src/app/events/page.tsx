@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/layout/site-header";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { formatEventSchedule } from "@/lib/events/date";
 
 type PublishedEvent = {
   id: string;
@@ -16,27 +18,13 @@ type PublishedEvent = {
   slug: string;
   description: string | null;
   location: string | null;
-  start_at: string;
+  start_at: string | null;
+  time_known: boolean;
   end_at: string | null;
   registration_status: "open" | "closed";
   capacity: number | null;
   flyer_path: string | null;
 };
-
-function formatEventDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function formatEventTime(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(value));
-}
 
 function getFlyerUrl(path: string | null) {
   if (!path) {
@@ -55,13 +43,13 @@ function getFlyerUrl(path: string | null) {
     .join("/")}`;
 }
 
-async function getPublishedEvents(): Promise<PublishedEvent[]> {
+async function getPublishedEvents(): Promise<PublishedEvent[] | null> {
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id,title,slug,description,location,start_at,end_at,registration_status,capacity,flyer_path",
+      "id,title,slug,description,location,start_at,end_at,time_known,registration_status,capacity,flyer_path",
     )
     .eq("publication_status", "published")
     .order("start_at", {
@@ -70,7 +58,7 @@ async function getPublishedEvents(): Promise<PublishedEvent[]> {
 
   if (error) {
     console.error("[PUBLIC EVENTS PAGE]", error);
-    return [];
+    return null;
   }
 
   return data ?? [];
@@ -87,10 +75,11 @@ export default async function EventsPage() {
 
   return (
     <>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-foreground">Skip to content</a>
       <SiteHeader />
 
-      <main>
-        <section className="border-b border-border bg-background py-20 sm:py-24 lg:py-28">
+      <main id="main-content">
+        <section className="border-b border-border bg-background py-14 sm:py-24 lg:py-28">
           <div className="chitkaar-container">
             <div className="max-w-3xl">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-chitkaar-yellow">
@@ -117,7 +106,7 @@ export default async function EventsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-chitkaar-teal">
-                  Upcoming & published
+                  Published events
                 </p>
 
                 <h2
@@ -134,10 +123,13 @@ export default async function EventsPage() {
               </p>
             </div>
 
-            {events.length > 0 ? (
+            {events === null ? (
+              <p role="status" className="mt-10 text-foreground-muted">Events are temporarily unavailable. Please try again later.</p>
+            ) : events.length > 0 ? (
               <div className="mt-10 grid gap-6 lg:grid-cols-2">
                 {events.map((event) => {
                   const flyerUrl = getFlyerUrl(event.flyer_path);
+                  const schedule = formatEventSchedule(event.start_at, event.end_at, event.time_known);
 
                   return (
                     <article
@@ -151,12 +143,12 @@ export default async function EventsPage() {
                             alt={`${event.title} flyer`}
                             fill
                             sizes="(max-width: 1024px) 100vw, 50vw"
-                            className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                            className="object-contain"
                             unoptimized
                           />
                         </div>
                       ) : (
-                        <div className="flex aspect-[16/9] items-center justify-center bg-surface-muted">
+                        <div className="flex min-h-32 items-center justify-center bg-surface-muted sm:aspect-[16/9]">
                           <div className="text-center">
                             <CalendarDays className="mx-auto h-10 w-10 text-foreground-muted" />
 
@@ -171,37 +163,34 @@ export default async function EventsPage() {
                         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-foreground-muted">
                           <span className="inline-flex items-center gap-2">
                             <CalendarDays className="h-4 w-4 shrink-0" />
-                            {formatEventDate(event.start_at)}
+                            {schedule.date}
                           </span>
 
                           <span>
-                            {formatEventTime(event.start_at)}
-                            {event.end_at
-                              ? ` – ${formatEventTime(event.end_at)}`
-                              : ""}
+                            {schedule.time}
                           </span>
                         </div>
 
                         {event.location ? (
                           <div className="mt-3 flex items-start gap-2 text-sm text-foreground-muted">
                             <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                            <span>{event.location}</span>
+                            <span className="break-words">{event.location}</span>
                           </div>
                         ) : null}
 
-                        <h3 className="mt-5 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                        <h3 className="mt-5 break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                           {event.title}
                         </h3>
 
                         {event.description ? (
-                          <p className="mt-3 line-clamp-3 text-base leading-7 text-foreground-muted">
+                          <p className="mt-3 line-clamp-3 break-words text-base leading-7 text-foreground-muted">
                             {event.description}
                           </p>
                         ) : null}
 
                         <div className="mt-6 flex flex-wrap items-center gap-3">
                           <Link
-                            href={`/events/${event.slug}`}
+                            href={`/events/${encodeURIComponent(event.slug)}`}
                             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-chitkaar-magenta px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-chitkaar-magenta-dark"
                           >
                             View Event
@@ -210,7 +199,7 @@ export default async function EventsPage() {
 
                           {event.registration_status === "open" ? (
                             <Link
-                              href={`/events/${event.slug}/register`}
+                              href={`/events/${encodeURIComponent(event.slug)}/register`}
                               className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-5 py-3 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-surface-muted"
                             >
                               Register
@@ -268,6 +257,7 @@ export default async function EventsPage() {
           </div>
         </section>
       </main>
+      <SiteFooter />
     </>
   );
 }

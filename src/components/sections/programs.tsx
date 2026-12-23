@@ -5,6 +5,9 @@ type Program = {
   description: string | null;
 };
 
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 type ProgramTone = "yellow" | "teal" | "magenta";
 
 const toneClasses = {
@@ -22,12 +25,12 @@ const toneClasses = {
   },
 } as const;
 
-export function Programs({ programs }: { programs: Program[] }) {
+export function Programs({ programs, hasError = false }: { programs: Program[]; hasError?: boolean }) {
   return (
     <section
       id="programs"
       aria-labelledby="programs-heading"
-      className="border-t border-border bg-background py-24 sm:py-28 lg:py-32"
+      className="border-t border-border bg-background py-16 sm:py-28 lg:py-32"
     >
       <div className="chitkaar-container">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -50,8 +53,10 @@ export function Programs({ programs }: { programs: Program[] }) {
           </p>
         </div>
 
-        {programs.length > 0 ? (
-          <div className="mt-14 grid gap-6 lg:grid-cols-3">
+        {hasError ? (
+          <p role="status" className="mt-10 text-foreground-muted">Projects are temporarily unavailable. Please try again later.</p>
+        ) : programs.length > 0 ? (
+          <div className="mt-8 grid gap-4 sm:mt-14 sm:gap-6 lg:grid-cols-3">
             {programs.map((program, index) => {
               const tone =
                 toneClasses[
@@ -81,16 +86,16 @@ export function Programs({ programs }: { programs: Program[] }) {
                   </h3>
 
                   {program.description ? (
-                    <p className="mt-4 text-base leading-7 text-foreground-muted">
+                    <p className="mt-4 break-words text-base leading-7 text-foreground-muted">
                       {program.description}
                     </p>
                   ) : null}
 
-                  <a
-                    href="#get-involved"
+                  <Link
+                    href={`/projects/${encodeURIComponent(program.slug)}`}
                     className="mt-8 inline-flex items-center text-sm font-semibold text-chitkaar-magenta transition-colors duration-200 hover:text-chitkaar-magenta-dark"
                   >
-                    Get involved
+                    Explore project
 
                     <span
                       aria-hidden="true"
@@ -98,13 +103,13 @@ export function Programs({ programs }: { programs: Program[] }) {
                     >
                       →
                     </span>
-                  </a>
+                  </Link>
                 </article>
               );
             })}
           </div>
         ) : (
-          <div className="mt-14 rounded-[1.5rem] border border-border bg-surface p-8 text-center shadow-soft">
+          <div className="mt-8 rounded-[1.5rem] border border-border bg-surface p-8 text-center shadow-soft sm:mt-14">
             <h3 className="text-xl font-semibold text-foreground">
               Our programs are coming soon.
             </h3>
@@ -115,6 +120,7 @@ export function Programs({ programs }: { programs: Program[] }) {
             </p>
           </div>
         )}
+        <Link href="/projects" className="mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-chitkaar-magenta hover:text-chitkaar-magenta-dark">View all projects <ArrowRight className="h-4 w-4" /></Link>
       </div>
     </section>
   );

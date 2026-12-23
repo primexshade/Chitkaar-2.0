@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 import QRCode from "qrcode";
 
@@ -113,9 +114,12 @@ export function RegistrationQr({
     <div>
       <div className="flex aspect-square items-center justify-center rounded-xl border border-border bg-white p-5">
         {qrDataUrl ? (
-          <img
+          <Image
             src={qrDataUrl}
             alt={`Registration QR code for ${eventTitle}`}
+            width={480}
+            height={480}
+            unoptimized
             className="h-full w-full object-contain"
           />
         ) : (

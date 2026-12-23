@@ -3,23 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   CalendarDays,
   ChevronRight,
   ClipboardList,
-  CreditCard,
-  FileText,
   FolderKanban,
-  GalleryHorizontal,
-  HeartHandshake,
+  FileText,
+  Images,
   LayoutDashboard,
-  Settings,
-  ShieldCheck,
   Sparkles,
-  Users,
-  UserRoundCog,
-  UserRoundPlus,
-  Wallet,
 } from "lucide-react";
 
 const navigation = [
@@ -32,76 +23,21 @@ const navigation = [
   {
     label: "Content",
     items: [
-      { label: "Pages", href: "/admin/pages", icon: FileText },
       { label: "Programs", href: "/admin/programs", icon: FolderKanban },
-      { label: "Stories", href: "/admin/stories", icon: HeartHandshake },
-      { label: "Announcements", href: "/admin/announcements", icon: Bell },
-      { label: "Gallery", href: "/admin/gallery", icon: GalleryHorizontal },
+      { label: "Blogs", href: "/admin/stories", icon: FileText },
+      { label: "Media", href: "/admin/media", icon: Images },
     ],
   },
   {
     label: "Events",
     items: [
       { label: "Events", href: "/admin/events", icon: CalendarDays },
-      {
-        label: "Registrations",
-        href: "/admin/registrations",
-        icon: ClipboardList,
-      },
     ],
   },
   {
-    label: "People",
+    label: "Contact",
     items: [
-      { label: "Team", href: "/admin/team", icon: Users },
-      {
-        label: "Memberships",
-        href: "/admin/memberships",
-        icon: UserRoundPlus,
-      },
-      {
-        label: "Volunteers",
-        href: "/admin/volunteers",
-        icon: Users,
-      },
-    ],
-  },
-  {
-    label: "Finance",
-    items: [
-      { label: "Donations", href: "/admin/donations", icon: Wallet },
-      { label: "Payments", href: "/admin/payments", icon: CreditCard },
-    ],
-  },
-  {
-    label: "Administration",
-    items: [
-      {
-        label: "Administrators",
-        href: "/admin/administrators",
-        icon: UserRoundCog,
-      },
-      { label: "Roles", href: "/admin/roles", icon: ShieldCheck },
-      {
-        label: "Permissions",
-        href: "/admin/permissions",
-        icon: ShieldCheck,
-      },
-      {
-        label: "Audit Logs",
-        href: "/admin/audit-logs",
-        icon: ClipboardList,
-      },
-    ],
-  },
-  {
-    label: "Settings",
-    items: [
-      {
-        label: "Organization",
-        href: "/admin/settings",
-        icon: Settings,
-      },
+      { label: "Messages", href: "/admin/contacts", icon: ClipboardList },
     ],
   },
 ];

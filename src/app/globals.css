@@ -140,6 +140,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
 }
 
 body {
@@ -189,8 +190,8 @@ a {
    ========================================================= */
 
 .chitkaar-reveal {
-  opacity: 0;
-  transform: translateY(24px);
+  opacity: 1;
+  transform: none;
   transition:
     opacity 700ms var(--ease-standard),
     transform 700ms var(--ease-standard);
